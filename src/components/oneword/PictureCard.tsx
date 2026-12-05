@@ -74,7 +74,7 @@ export function PictureCard({
             alt={pic.caption ?? `Picture by ${pic.username}`}
             draggable={false}
             onLoad={() => setLoaded(true)}
-            className={`h-full w-full object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+            className={`h-full w-full object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
           />
         </div>
         {mine && (
