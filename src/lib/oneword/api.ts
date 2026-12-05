@@ -56,9 +56,7 @@ export async function whoami(token: string) {
   return rows[0] ?? null;
 }
 
-export const mySeen = (me: Me) => rpc<string[]>("my_seen", { p_token: me.token });
 export const myComments = (me: Me) => rpc<MyComment[]>("my_comments", { p_token: me.token });
-export const markSeen = (me: Me, imageId: string) => rpc<null>("mark_seen", { p_token: me.token, p_image_id: imageId });
 export const addComment = (me: Me, imageId: string, word: string) =>
   rpc<string>("add_comment", { p_token: me.token, p_image_id: imageId, p_word: word });
 export const toggleLike = (me: Me, commentId: string) =>

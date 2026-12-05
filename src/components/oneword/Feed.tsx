@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, KeyRound, LogOut, Plus } from "lucide-react";
-import { getPicture, listPictures, markSeen, mySeen, type Picture } from "@/lib/oneword/api";
+import { getPicture, listPictures, type Picture } from "@/lib/oneword/api";
 import { sb, friendlyError } from "@/lib/oneword/supabase";
-import { addSeen, loadSeen, type Me } from "@/lib/oneword/session";
+import type { Me } from "@/lib/oneword/session";
+import { cycleIndex } from "@/lib/oneword/feed-navigation";
 import { Logo } from "./Logo";
 import { PictureCard } from "./PictureCard";
 import { UploadSheet } from "./UploadSheet";
@@ -10,8 +11,7 @@ import { AccountSheet } from "./AccountSheet";
 import { SectionTabs } from "./SectionTabs";
 
 export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSignOut: () => void }) {
-  // deck = this session's pictures in order; pos = the one showing.
-  // Back moves within pictures already shown this session; seen ones never come back after a refresh.
+  // Keep the full picture deck available and wrap navigation in either direction.
   const [deck, setDeck] = useState<Picture[]>([]);
   const [pos, setPos] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -24,18 +24,16 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
     setLoading(true);
     setError(null);
     try {
-      const [pics, seenDb] = await Promise.all([listPictures(), mySeen(me).catch(() => [] as string[])]);
-      const seen = new Set([...seenDb, ...loadSeen(me.id)]);
-      const fresh = pics.filter((p) => !seen.has(p.id));
-      deckIds.current = new Set(fresh.map((p) => p.id));
-      setDeck(fresh);
+      const pics = await listPictures();
+      deckIds.current = new Set(pics.map((p) => p.id));
+      setDeck(pics);
       setPos(0);
     } catch (e) {
       setError(friendlyError(e));
     } finally {
       setLoading(false);
     }
-  }, [me]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -71,15 +69,8 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
 
   const current = deck[pos];
 
-  // Record every picture shown, in the database and on this device.
-  useEffect(() => {
-    if (!current) return;
-    addSeen(me.id, current.id);
-    markSeen(me, current.id).catch(() => {});
-  }, [current, me]);
-
-  const next = useCallback(() => setPos((p) => Math.min(p + 1, deck.length)), [deck.length]);
-  const back = useCallback(() => setPos((p) => Math.max(0, p - 1)), []);
+  const next = useCallback(() => setPos((p) => cycleIndex(p, deck.length, 1)), [deck.length]);
+  const back = useCallback(() => setPos((p) => cycleIndex(p, deck.length, -1)), [deck.length]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,8 +82,6 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [next, back, uploadOpen]);
-
-  const remaining = useMemo(() => Math.max(0, deck.length - pos - 1), [deck.length, pos]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col px-4 pt-4 pb-28">
@@ -132,23 +121,23 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
           </div>
         ) : current ? (
           <>
-            <PictureCard key={current.id} pic={current} me={me} banned={banned} onNext={next} onBack={pos > 0 ? back : undefined} />
+            <PictureCard key={current.id} pic={current} me={me} banned={banned} onNext={next} onBack={deck.length > 1 ? back : undefined} />
             <nav className="mt-5 grid grid-cols-2 gap-3" aria-label="Picture navigation">
               <button
                 onClick={back}
-                disabled={pos === 0}
+                disabled={deck.length < 2}
                 className="chunky press flex h-14 items-center justify-center gap-2 rounded-2xl bg-card font-bold disabled:opacity-40"
               >
                 <ArrowLeft className="size-5" /> Back
               </button>
-              <button onClick={next} className="chunky press flex h-14 items-center justify-center gap-2 rounded-2xl bg-grape font-bold text-grape-foreground">
-                {remaining === 0 ? "Finish" : "Skip"} <ArrowRight className="size-5" />
+              <button onClick={next} disabled={deck.length < 2} className="chunky press flex h-14 items-center justify-center gap-2 rounded-2xl bg-grape font-bold text-grape-foreground disabled:opacity-40">
+                Next <ArrowRight className="size-5" />
               </button>
             </nav>
             <p className="mt-3 text-center text-sm text-muted-foreground">Swipe, or use ← → keys</p>
           </>
         ) : (
-          <CaughtUp onUpload={() => setUploadOpen(true)} onBack={deck.length ? back : undefined} />
+          <NoPictures onUpload={() => setUploadOpen(true)} />
         )}
       </main>
 
@@ -176,22 +165,17 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
   );
 }
 
-function CaughtUp({ onUpload, onBack }: { onUpload: () => void; onBack?: (() => void) | undefined }) {
+function NoPictures({ onUpload }: { onUpload: () => void }) {
   return (
     <div className="chunky m-auto rotate-1 rounded-3xl bg-secondary p-8 text-center">
       <p className="animate-wiggle text-6xl" aria-hidden>
-        🎉
+        📷
       </p>
-      <h2 className="mt-3 text-3xl font-bold">You're all caught up!</h2>
-      <p className="mt-2">Every picture has had your eyes on it. Got one of your own?</p>
+      <h2 className="mt-3 text-3xl font-bold">No pictures yet</h2>
+      <p className="mt-2">Be the first to share a picture, then come back to explore everyone else's.</p>
       <button onClick={onUpload} className="chunky press mt-5 h-14 w-full rounded-2xl bg-primary text-lg font-bold">
-        Upload a picture
+        Share the first picture
       </button>
-      {onBack && (
-        <button onClick={onBack} className="mt-3 font-semibold underline underline-offset-4">
-          ← Go back one
-        </button>
-      )}
     </div>
   );
 }
