@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkWord, checkUsername, cleanCaption } from "@/lib/oneword/word";
 import { checkFile, MAX_BYTES } from "@/lib/oneword/image";
+import { friendlyError } from "@/lib/oneword/supabase";
 import { sortByLikes } from "@/lib/oneword/sort";
 
 describe("one-word comments", () => {
@@ -32,6 +33,12 @@ describe("photo uploads", () => {
 
   it("rejects images larger than 7 MiB", () => {
     expect(checkFile(jpeg(MAX_BYTES + 1))).toContain("7 MB");
+  });
+});
+
+describe("database setup errors", () => {
+  it("explains when the deployed database is missing the current RPC", () => {
+    expect(friendlyError({ message: "PGRST202: function missing from schema cache" })).toContain("sql/setup.sql");
   });
 });
 

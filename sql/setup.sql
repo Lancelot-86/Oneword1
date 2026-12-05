@@ -424,3 +424,5 @@ begin
   end if;
 end $$;
 alter table public.likes replica identity full; -- so unlike events carry comment_id
+
+notify pgrst, 'reload schema';

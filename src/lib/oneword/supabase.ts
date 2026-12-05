@@ -21,6 +21,9 @@ export function sb(): SupabaseClient {
 /** Turn a Supabase/Postgres error into a friendly message. */
 export function friendlyError(err: unknown): string {
   const msg = typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : String(err);
+  if (msg.includes("PGRST202") || msg.toLowerCase().includes("schema cache") || msg.includes("42P01")) {
+    return "Account setup is out of date. Run the latest sql/setup.sql in Supabase, then refresh.";
+  }
   if (msg.includes("USERNAME_TAKEN")) return "Someone beat you to that name! Try another.";
   if (msg.includes("INVALID_CREDENTIALS")) return "That username and password don't match.";
   if (msg.includes("PASSWORD_REQUIRED")) return "Enter a password to continue.";
