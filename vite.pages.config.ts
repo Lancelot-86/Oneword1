@@ -11,5 +11,10 @@ export default defineConfig({
   envDir: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  build: { outDir: fileURLToPath(new URL("./dist-pages", import.meta.url)), emptyOutDir: true },
+ build: {
+  outDir: fileURLToPath(new URL("./dist-pages", import.meta.url)),
+  emptyOutDir: true,
+  rollupOptions: { input: fileURLToPath(new URL("./pages/index.html", import.meta.url)) },
+},
+
 });
