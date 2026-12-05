@@ -1,8 +1,7 @@
-// Who is using this device, and which pictures they've already seen.
+// Which account is using this device.
 export type Me = { id: string; username: string; token: string };
 
 const ME_KEY = "oneword.me";
-const SEEN_KEY = "oneword.seen";
 
 export function loadMe(): Me | null {
   try {
@@ -17,24 +16,4 @@ export function saveMe(me: Me) {
 }
 export function clearMe() {
   localStorage.removeItem(ME_KEY);
-}
-
-export function loadSeen(userId: string): Set<string> {
-  try {
-    const all = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}");
-    return new Set(Array.isArray(all[userId]) ? all[userId] : []);
-  } catch {
-    return new Set();
-  }
-}
-export function addSeen(userId: string, imageId: string) {
-  try {
-    const all = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}");
-    const list: string[] = Array.isArray(all[userId]) ? all[userId] : [];
-    if (!list.includes(imageId)) list.push(imageId);
-    all[userId] = list.slice(-2000);
-    localStorage.setItem(SEEN_KEY, JSON.stringify(all));
-  } catch {
-    /* storage full or blocked: the database copy still works */
-  }
 }

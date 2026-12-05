@@ -17,6 +17,7 @@ vite.pages.config.ts          GitHub Pages build config (base = repo name)
 
 The app uses hash URLs (`/#/`, `/#/my-words`, `/#/picture/<id>`, and `/#/admin`) so refreshing never 404s on GitHub Pages.
 The **My words** tab lists your past comments and opens the corresponding picture, where all comments and their likes are visible.
+The picture deck loops continuously in both directions; seeing a picture again never resets the one-comment-per-picture limit.
 
 ## Setup, step by step
 

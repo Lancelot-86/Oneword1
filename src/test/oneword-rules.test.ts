@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkWord, checkUsername, cleanCaption } from "@/lib/oneword/word";
 import { checkFile, MAX_BYTES } from "@/lib/oneword/image";
+import { cycleIndex } from "@/lib/oneword/feed-navigation";
 import { friendlyError } from "@/lib/oneword/supabase";
 import { sortByLikes } from "@/lib/oneword/sort";
 
@@ -33,6 +34,17 @@ describe("photo uploads", () => {
 
   it("rejects images larger than 7 MiB", () => {
     expect(checkFile(jpeg(MAX_BYTES + 1))).toContain("7 MB");
+  });
+});
+
+describe("picture feed navigation", () => {
+  it("wraps forward and backward through the full deck", () => {
+    expect(cycleIndex(2, 3, 1)).toBe(0);
+    expect(cycleIndex(0, 3, -1)).toBe(2);
+  });
+
+  it("keeps an empty feed at index zero", () => {
+    expect(cycleIndex(0, 0, 1)).toBe(0);
   });
 });
 
