@@ -1,11 +1,11 @@
 // Client-side image prep: type/size checks and resize to max 1600px on the long edge.
 export const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_BYTES = 7 * 1024 * 1024;
 const MAX_EDGE = 1600;
 
 export function checkFile(file: File): string | null {
   if (!ALLOWED_TYPES.includes(file.type)) return "Only JPG, PNG or WebP pictures, please!";
-  if (file.size > MAX_BYTES) return "That picture is over 5 MB. Try a smaller one!";
+  if (file.size > MAX_BYTES) return "That picture is over 7 MB. Try a smaller one!";
   return null;
 }
 
