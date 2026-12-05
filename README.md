@@ -8,14 +8,15 @@ Try it out : https://lancelot-86.github.io/Oneword1/
 ```
 sql/setup.sql                 Full database setup: tables, indexes, triggers, RLS, functions, storage policies, realtime
 src/lib/oneword/              Supabase client, API calls, word rules, image compression, local session
-src/components/oneword/       UI: Welcome, Feed, PictureCard, Words, UploadSheet, Admin
+src/components/oneword/       UI: Welcome, Feed, MyWords, PictureView, PictureCard, Words, UploadSheet, Admin
 pages/index.html              Entry for the static GitHub Pages build
 src/pages-main.tsx            Mounts the app for that build
 vite.pages.config.ts          GitHub Pages build config (base = repo name)
 .github/workflows/deploy.yml  Builds and deploys on every push to main
 ```
 
-The app uses hash URLs (`/#/` and `/#/admin`) so refreshing never 404s on GitHub Pages.
+The app uses hash URLs (`/#/`, `/#/my-words`, `/#/picture/<id>`, and `/#/admin`) so refreshing never 404s on GitHub Pages.
+The **My words** tab lists your past comments and opens the corresponding picture, where all comments and their likes are visible.
 
 ## Setup, step by step
 
@@ -33,7 +34,7 @@ The app uses hash URLs (`/#/` and `/#/admin`) so refreshing never 404s on GitHub
 For an existing bucket, update its file size limit in the Supabase Storage settings too; rerunning the SQL does not change this dashboard setting.
 
 ### 3. Run the SQL
-**SQL Editor → New query**, paste all of `sql/setup.sql`, click **Run**. The script can also be rerun on an existing OneWord project to add password login and update its upload limit.
+**SQL Editor → New query**, paste all of `sql/setup.sql`, click **Run**. The script can also be rerun on an existing OneWord project to add password login and comment history, and update its upload limit.
 
 Existing users who are still signed in can set a password from the key icon in the feed header. Their username, pictures, comments, and current session are preserved. An account whose saved browser token has been lost cannot be safely claimed by username alone.
 
