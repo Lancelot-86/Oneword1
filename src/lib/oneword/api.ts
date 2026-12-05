@@ -20,6 +20,17 @@ export type WordBubble = {
   likes: string[]; // user ids who liked
 };
 
+export type MyComment = {
+  comment_id: string;
+  image_id: string;
+  word: string;
+  commented_at: string;
+  image_url: string;
+  caption: string | null;
+  picture_username: string;
+  like_count: number;
+};
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await sb().rpc(fn, args);
   if (error) throw error;
@@ -46,6 +57,7 @@ export async function whoami(token: string) {
 }
 
 export const mySeen = (me: Me) => rpc<string[]>("my_seen", { p_token: me.token });
+export const myComments = (me: Me) => rpc<MyComment[]>("my_comments", { p_token: me.token });
 export const markSeen = (me: Me, imageId: string) => rpc<null>("mark_seen", { p_token: me.token, p_image_id: imageId });
 export const addComment = (me: Me, imageId: string, word: string) =>
   rpc<string>("add_comment", { p_token: me.token, p_image_id: imageId, p_word: word });

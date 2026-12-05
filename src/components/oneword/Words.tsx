@@ -81,54 +81,58 @@ export function Words({ imageId, me, banned, onNext }: { imageId: string; me: Me
 
   if (words === null) return <p className="mt-4 px-1 text-muted-foreground">Fetching words...</p>;
 
-  if (!mine) {
-    return (
-      <form onSubmit={submit} className="mt-4" onPointerDown={(e) => e.stopPropagation()}>
-        <label htmlFor={`word-${imageId}`} className="block px-1 font-bold">
-          You get ONE word per picture!
-        </label>
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <input
-            id={`word-${imageId}`}
-            value={text}
-            disabled={banned}
-            onChange={(e) => {
-              setText(e.target.value);
-              setError(null);
-            }}
-            maxLength={40}
-            autoComplete="off"
-            placeholder={banned ? "Commenting is off for you" : "One word. Make it count."}
-            className="h-14 min-w-0 rounded-2xl border-3 border-foreground bg-background px-4 text-lg outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
-          />
-          <button type="submit" disabled={sending || banned} className="chunky press h-14 rounded-2xl bg-primary px-5 font-bold disabled:opacity-50">
-            {sending ? "..." : "Stick it"}
-          </button>
-        </div>
-        <p className="mt-2 min-h-5 px-1 text-sm font-semibold text-destructive" aria-live="polite">
-          {error}
-        </p>
-        <p className="px-1 text-sm text-muted-foreground">
-          {words.length === 0 ? "No words yet. Be the first!" : `${words.length} word${words.length === 1 ? "" : "s"} hiding here. Add yours to see them.`}
-        </p>
-      </form>
-    );
-  }
-
   const sorted = sortByLikes(words);
   return (
     <div className="mt-4" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="flex items-center gap-2 px-1">
-        <span className="text-sm font-semibold">Your word:</span>
-        <span className="chunky animate-pop rounded-xl bg-secondary px-3 py-1 text-xl font-bold" style={{ ["--tilt" as string]: "-4deg" }}>
-          {mine.word}
-        </span>
-      </div>
-      <BubbleList words={sorted} me={me} onLike={like} />
-      {error && <p className="mt-2 px-1 text-sm font-semibold text-destructive">{error}</p>}
-      <button onClick={onNext} className="chunky press mt-5 h-16 w-full rounded-2xl bg-grape text-xl font-bold text-grape-foreground">
-        Next picture →
-      </button>
+      {mine && (
+        <p className="mb-2 px-1 text-sm font-semibold">
+          Your word: <span className="text-primary">{mine.word}</span>
+        </p>
+      )}
+      <section aria-label="Words on this picture">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="font-bold">Everyone's words</h3>
+          <span className="text-sm text-muted-foreground">
+            {words.length} {words.length === 1 ? "word" : "words"}
+          </span>
+        </div>
+        {words.length ? (
+          <BubbleList words={sorted} me={me} onLike={like} />
+        ) : (
+          <p className="mt-2 px-1 text-sm text-muted-foreground">No words yet. You can look around before adding one.</p>
+        )}
+      </section>
+
+      {!mine ? (
+        <form onSubmit={submit} className="mt-4" onPointerDown={(e) => e.stopPropagation()}>
+          <label htmlFor={`word-${imageId}`} className="block px-1 font-bold">
+            Leave your one word
+          </label>
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <input
+              id={`word-${imageId}`}
+              value={text}
+              disabled={banned}
+              onChange={(e) => {
+                setText(e.target.value);
+                setError(null);
+              }}
+              maxLength={40}
+              autoComplete="off"
+              placeholder={banned ? "Commenting is off for you" : "One word. Make it count."}
+              className="h-14 min-w-0 rounded-2xl border-3 border-foreground bg-background px-4 text-lg outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+            />
+            <button type="submit" disabled={sending || banned} className="chunky press h-14 rounded-2xl bg-primary px-5 font-bold disabled:opacity-50">
+              {sending ? "..." : "Stick it"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button onClick={onNext} className="chunky press mt-5 h-16 w-full rounded-2xl bg-grape text-xl font-bold text-grape-foreground">
+          Next picture →
+        </button>
+      )}
+      {error && <p className="mt-2 px-1 text-sm font-semibold text-destructive" aria-live="polite">{error}</p>}
     </div>
   );
 }

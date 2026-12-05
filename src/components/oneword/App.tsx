@@ -6,13 +6,15 @@ import { Welcome } from "./Welcome";
 import { Feed } from "./Feed";
 import { Admin } from "./Admin";
 import { SetupNeeded } from "./SetupNeeded";
+import { MyWords } from "./MyWords";
+import { PictureView } from "./PictureView";
+import { parseHashView } from "@/lib/oneword/routing";
 
-/** Hash-based views so the static GitHub Pages site never 404s on refresh: "#/" and "#/admin". */
+/** Hash-based views keep the static GitHub Pages site refresh-safe. */
 function useHashView() {
-  const read = () => (window.location.hash.replace(/^#\/?/, "").startsWith("admin") ? "admin" : "feed");
-  const [view, setView] = useState<"feed" | "admin">(read);
+  const [view, setView] = useState(() => parseHashView(window.location.hash));
   useEffect(() => {
-    const on = () => setView(read());
+    const on = () => setView(parseHashView(window.location.hash));
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -38,7 +40,7 @@ export function OneWordApp() {
   }, [me]);
 
   if (!isConfigured) return <SetupNeeded />;
-  if (view === "admin") return <Admin />;
+  if (view.kind === "admin") return <Admin />;
   if (!me)
     return (
       <Welcome
@@ -48,6 +50,8 @@ export function OneWordApp() {
         }}
       />
     );
+  if (view.kind === "my-words") return <MyWords me={me} />;
+  if (view.kind === "picture") return <PictureView imageId={view.imageId} me={me} banned={banned} />;
   return (
     <Feed
       me={me}

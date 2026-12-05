@@ -7,6 +7,7 @@ import { Logo } from "./Logo";
 import { PictureCard } from "./PictureCard";
 import { UploadSheet } from "./UploadSheet";
 import { AccountSheet } from "./AccountSheet";
+import { SectionTabs } from "./SectionTabs";
 
 export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSignOut: () => void }) {
   // deck = this session's pictures in order; pos = the one showing.
@@ -109,6 +110,7 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
           </button>
         </div>
       </header>
+      <SectionTabs active="feed" />
 
       {banned && (
         <p className="chunky mt-4 rounded-2xl bg-destructive p-3 text-center font-semibold text-destructive-foreground">

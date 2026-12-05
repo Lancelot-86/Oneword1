@@ -317,6 +317,27 @@ language sql stable security definer set search_path = public as $$
   select image_id from public.seen where user_id = private.user_from_token(p_token)
 $$;
 
+create or replace function public.my_comments(p_token text)
+returns table (
+  comment_id uuid,
+  image_id uuid,
+  word text,
+  commented_at timestamptz,
+  image_url text,
+  caption text,
+  picture_username text,
+  like_count bigint
+)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.image_id, c.word, c.created_at, i.url, i.caption, u.username,
+         (select count(*) from public.likes l where l.comment_id = c.id)
+  from public.comments c
+  join public.images i on i.id = c.image_id
+  join public.users u on u.id = i.user_id
+  where c.user_id = private.user_from_token(p_token)
+  order by c.created_at desc
+$$;
+
 -- ---------- Admin functions (passcode checked in the database) ----------
 create or replace function private.check_admin(p_passcode text) returns void
 language plpgsql stable security definer set search_path = public, extensions as $$
@@ -380,7 +401,7 @@ revoke execute on function
   public.username_available(text), public.create_user(text, text), public.login_user(text, text),
   public.set_password(text, text), public.whoami(text),
   public.create_image(text, text, text, text), public.add_comment(text, uuid, text),
-  public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text),
+  public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text), public.my_comments(text),
   public.admin_login(text), public.admin_list_images(text),
   public.admin_delete_image(text, uuid), public.admin_set_ban(text, text, boolean)
   from public;
@@ -388,7 +409,7 @@ grant execute on function
   public.username_available(text), public.create_user(text, text), public.login_user(text, text),
   public.set_password(text, text), public.whoami(text),
   public.create_image(text, text, text, text), public.add_comment(text, uuid, text),
-  public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text),
+  public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text), public.my_comments(text),
   public.admin_login(text), public.admin_list_images(text),
   public.admin_delete_image(text, uuid), public.admin_set_ban(text, text, boolean)
   to anon, authenticated;
