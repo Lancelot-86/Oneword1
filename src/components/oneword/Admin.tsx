@@ -116,7 +116,7 @@ export function Admin() {
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {rows?.map((r) => (
               <li key={r.id} className="chunky grid grid-cols-[6rem_minmax(0,1fr)] gap-3 rounded-2xl bg-card p-2">
-                <img src={r.url} alt="" className="size-24 rounded-xl border-2 border-foreground object-cover" />
+                <img src={r.url} alt="" className="size-24 rounded-xl border-2 border-foreground object-contain" />
                 <div className="min-w-0">
                   <p className="truncate font-bold">
                     @{r.username} {r.banned && <span className="rounded bg-destructive px-1 text-xs text-destructive-foreground">banned</span>}

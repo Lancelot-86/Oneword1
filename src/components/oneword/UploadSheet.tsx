@@ -96,7 +96,7 @@ export function UploadSheet({
               className="press mt-4 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border-3 border-dashed border-foreground bg-muted"
             >
               {preview ? (
-                <img src={preview} alt="Preview of your picture" className="h-full w-full object-cover" />
+                <img src={preview} alt="Preview of your picture" className="h-full w-full object-contain" />
               ) : (
                 <span className="flex flex-col items-center gap-2 font-semibold">
                   <ImagePlus className="size-10" />
