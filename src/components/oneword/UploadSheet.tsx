@@ -101,7 +101,7 @@ export function UploadSheet({
                 <span className="flex flex-col items-center gap-2 font-semibold">
                   <ImagePlus className="size-10" />
                   Tap to choose a picture
-                  <span className="text-sm font-normal text-muted-foreground">JPG, PNG or WebP, up to 5 MB</span>
+                  <span className="text-sm font-normal text-muted-foreground">JPG, PNG or WebP, up to 7 MB</span>
                 </span>
               )}
             </button>
@@ -146,7 +146,7 @@ export function UploadSheet({
             >
               {progress !== null ? `Uploading ${progress}%` : "Upload it!"}
             </button>
-            <p className="mt-2 text-center text-xs text-muted-foreground">Up to 5 pictures a day.</p>
+            <p className="mt-2 text-center text-xs text-muted-foreground">Up to 10 pictures a day.</p>
           </>
         )}
       </div>

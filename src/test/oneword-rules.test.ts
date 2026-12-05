@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkWord, checkUsername, cleanCaption } from "@/lib/oneword/word";
+import { checkFile, MAX_BYTES } from "@/lib/oneword/image";
 import { sortByLikes } from "@/lib/oneword/sort";
 
 describe("one-word comments", () => {
@@ -18,6 +19,19 @@ describe("usernames and captions", () => {
   it("caps captions at 60 and strips angle brackets", () => {
     expect(cleanCaption("x".repeat(80))).toHaveLength(60);
     expect(cleanCaption("<script>")).toBe("script");
+  });
+});
+
+describe("photo uploads", () => {
+  const jpeg = (size: number) => ({ type: "image/jpeg", size }) as File;
+
+  it("allows images up to 7 MiB", () => {
+    expect(MAX_BYTES).toBe(7 * 1024 * 1024);
+    expect(checkFile(jpeg(MAX_BYTES))).toBeNull();
+  });
+
+  it("rejects images larger than 7 MiB", () => {
+    expect(checkFile(jpeg(MAX_BYTES + 1))).toContain("7 MB");
   });
 });
 

@@ -22,10 +22,12 @@ export function sb(): SupabaseClient {
 export function friendlyError(err: unknown): string {
   const msg = typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : String(err);
   if (msg.includes("USERNAME_TAKEN")) return "Someone beat you to that name! Try another.";
+  if (msg.includes("INVALID_CREDENTIALS")) return "That username and password don't match.";
+  if (msg.includes("PASSWORD_REQUIRED")) return "Enter a password to continue.";
   if (msg.includes("ALREADY_COMMENTED")) return "You already left your word here!";
   if (msg.includes("WRONG_PASSCODE")) return "Nope, that's not the passcode.";
   if (msg.includes("banned")) return "You've been banned from OneWord.";
-  if (msg.includes("Daily limit")) return "That's 5 pictures today! Come back tomorrow.";
+  if (msg.includes("Daily limit")) return "That's 10 pictures today! Come back tomorrow.";
   if (msg.includes("own word")) return "You can't like your own word, silly!";
   if (msg.includes("Failed to fetch")) return "Can't reach the internet. Check your connection!";
   return "Oops, something wobbled. Please try again.";

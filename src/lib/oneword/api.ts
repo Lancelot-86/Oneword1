@@ -28,12 +28,17 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 
 export const usernameAvailable = (name: string) => rpc<boolean>("username_available", { p_username: name });
 
-export async function createUser(name: string): Promise<Me> {
-  const rows = await rpc<{ user_id: string; username: string; token: string }[]>("create_user", { p_username: name });
+async function authUser(fn: "create_user" | "login_user", name: string, password: string): Promise<Me> {
+  const rows = await rpc<{ user_id: string; username: string; token: string }[]>(fn, { p_username: name, p_password: password });
   const r = rows[0];
   if (!r) throw new Error("Could not create user");
   return { id: r.user_id, username: r.username, token: r.token };
 }
+
+export const createUser = (name: string, password: string) => authUser("create_user", name, password);
+export const loginUser = (name: string, password: string) => authUser("login_user", name, password);
+export const setPassword = (me: Me, password: string) =>
+  rpc<boolean>("set_password", { p_token: me.token, p_password: password });
 
 export async function whoami(token: string) {
   const rows = await rpc<{ user_id: string; username: string; banned: boolean }[]>("whoami", { p_token: token });

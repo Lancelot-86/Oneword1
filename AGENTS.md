@@ -33,5 +33,5 @@ use the editor.
 - Ship as a static site on GitHub Pages with the owner's own Supabase (vite.pages.config.ts + .github/workflows/deploy.yml); no Lovable Cloud, no server functions. Why: owner's chosen hosting.
 - The app is client-only: one TanStack route renders `OneWordApp` in `<ClientOnly>`; views switch on the URL hash (`#/admin`). Why: same code runs in the preview and the static build without 404s.
 - All DB setup lives in `sql/setup.sql` (run by hand in Supabase), not supabase/migrations. Why: owner runs it on their own project.
-- Public role only reads tables; every write is a SECURITY DEFINER RPC taking the user's localStorage token. Why: no passwords, but no impersonation by user id.
+- Public role only reads tables; every write is a SECURITY DEFINER RPC taking the user's localStorage token. Account passwords are bcrypt-hashed in the private schema; no impersonation by user id.
 - Admin passcode is a bcrypt hash in `private.admin_secret`; never put it in code or the repo.

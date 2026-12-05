@@ -1,12 +1,13 @@
 -- =====================================================================
 -- OneWord — full Supabase setup. Paste this whole file into
--- Supabase → SQL Editor → New query → Run. Safe to run once on a fresh project.
+-- Supabase → SQL Editor → New query → Run. Safe to run on a fresh project or
+-- rerun to update an existing project.
 --
--- Security model (no passwords, no server code):
---   * Every visitor picks a username. create_user() returns a random secret
---     token that the browser keeps in localStorage. All writes go through
---     SECURITY DEFINER functions that take that token, so nobody can post
---     as someone else just by knowing their id.
+-- Security model (no server code):
+--   * Visitors create a username/password account. Only a bcrypt hash of the
+--     password is stored; the browser receives a random token for writes.
+--   * All public writes go through SECURITY DEFINER functions that validate
+--     that token, so nobody can post as someone else just by knowing their id.
 --   * The public (anon) role can READ content tables but cannot insert,
 --     update or delete them directly. Only the functions below can.
 --   * Admin functions require the passcode, stored as a bcrypt hash in a
@@ -30,15 +31,15 @@ create table if not exists private.user_tokens (
 );
 
 -- ---------- Public tables ----------
-create table public.users (
+create table if not exists public.users (
   id uuid primary key default gen_random_uuid(),
   username text not null check (username ~ '^[A-Za-z0-9_]{3,20}$'),
   banned boolean not null default false,
   created_at timestamptz not null default now()
 );
-create unique index users_username_lower_idx on public.users (lower(username));
+create unique index if not exists users_username_lower_idx on public.users (lower(username));
 
-create table public.images (
+create table if not exists public.images (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users(id) on delete cascade,
   url text not null,
@@ -46,10 +47,10 @@ create table public.images (
   caption text check (caption is null or char_length(caption) <= 60),
   created_at timestamptz not null default now()
 );
-create index images_created_at_idx on public.images (created_at desc);
-create index images_user_created_idx on public.images (user_id, created_at);
+create index if not exists images_created_at_idx on public.images (created_at desc);
+create index if not exists images_user_created_idx on public.images (user_id, created_at);
 
-create table public.comments (
+create table if not exists public.comments (
   id uuid primary key default gen_random_uuid(),
   image_id uuid not null references public.images(id) on delete cascade,
   user_id uuid not null references public.users(id) on delete cascade,
@@ -57,17 +58,17 @@ create table public.comments (
   created_at timestamptz not null default now(),
   unique (image_id, user_id)
 );
-create index comments_image_idx on public.comments (image_id);
+create index if not exists comments_image_idx on public.comments (image_id);
 
-create table public.likes (
+create table if not exists public.likes (
   id uuid primary key default gen_random_uuid(),
   comment_id uuid not null references public.comments(id) on delete cascade,
   user_id uuid not null references public.users(id) on delete cascade,
   unique (comment_id, user_id)
 );
-create index likes_comment_idx on public.likes (comment_id);
+create index if not exists likes_comment_idx on public.likes (comment_id);
 
-create table public.seen (
+create table if not exists public.seen (
   user_id uuid not null references public.users(id) on delete cascade,
   image_id uuid not null references public.images(id) on delete cascade,
   created_at timestamptz not null default now(),
@@ -75,10 +76,31 @@ create table public.seen (
 );
 
 -- Storage paths the admin has approved for deletion (see storage policy below).
-create table public.pending_file_deletes (
+create table if not exists public.pending_file_deletes (
   path text primary key,
   created_at timestamptz not null default now()
 );
+
+-- Passwords stay private; sessions are separate so a user can sign in on
+-- multiple devices. Legacy user_tokens are copied for existing signed-in users.
+create table if not exists private.user_passwords (
+  user_id uuid primary key references public.users(id) on delete cascade,
+  password_hash text not null
+);
+
+create table if not exists private.user_sessions (
+  token_hash text primary key,
+  user_id uuid not null references public.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+insert into private.user_sessions (token_hash, user_id)
+select t.token_hash, t.user_id
+from private.user_tokens t
+join public.users u on u.id = t.user_id
+on conflict (token_hash) do nothing;
+
+revoke all on table private.user_passwords, private.user_sessions from public, anon, authenticated;
 
 -- ---------- Grants: read-only for the public ----------
 grant usage on schema public to anon, authenticated;
@@ -94,9 +116,13 @@ alter table public.likes enable row level security;
 alter table public.seen enable row level security;
 alter table public.pending_file_deletes enable row level security;
 
+drop policy if exists "Anyone can read users" on public.users;
 create policy "Anyone can read users" on public.users for select to anon, authenticated using (true);
+drop policy if exists "Anyone can read images" on public.images;
 create policy "Anyone can read images" on public.images for select to anon, authenticated using (true);
+drop policy if exists "Anyone can read comments" on public.comments;
 create policy "Anyone can read comments" on public.comments for select to anon, authenticated using (true);
+drop policy if exists "Anyone can read likes" on public.likes;
 create policy "Anyone can read likes" on public.likes for select to anon, authenticated using (true);
 -- No insert/update/delete policies: writes only happen inside the functions below.
 
@@ -110,20 +136,24 @@ begin
   return new;
 end $$;
 
+drop trigger if exists images_block_banned on public.images;
 create trigger images_block_banned before insert on public.images for each row execute function private.block_banned();
+drop trigger if exists comments_block_banned on public.comments;
 create trigger comments_block_banned before insert on public.comments for each row execute function private.block_banned();
+drop trigger if exists likes_block_banned on public.likes;
 create trigger likes_block_banned before insert on public.likes for each row execute function private.block_banned();
 
 create or replace function private.upload_rate_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if (select count(*) from public.images
-      where user_id = new.user_id and created_at > now() - interval '24 hours') >= 5 then
-    raise exception 'Daily limit reached: 5 pictures per day. Come back tomorrow!' using errcode = 'P0001';
+      where user_id = new.user_id and created_at > now() - interval '24 hours') >= 10 then
+    raise exception 'Daily limit reached: 10 pictures per day. Come back tomorrow!' using errcode = 'P0001';
   end if;
   return new;
 end $$;
 
+drop trigger if exists images_rate_limit on public.images;
 create trigger images_rate_limit before insert on public.images for each row execute function private.upload_rate_limit();
 
 create or replace function private.no_self_like() returns trigger
@@ -135,12 +165,13 @@ begin
   return new;
 end $$;
 
+drop trigger if exists likes_no_self on public.likes;
 create trigger likes_no_self before insert on public.likes for each row execute function private.no_self_like();
 
 -- ---------- Helper: token -> user id ----------
 create or replace function private.user_from_token(p_token text) returns uuid
 language sql stable security definer set search_path = public, extensions as $$
-  select user_id from private.user_tokens
+  select user_id from private.user_sessions
   where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
 $$;
 
@@ -150,19 +181,79 @@ language sql stable security definer set search_path = public as $$
   select not exists (select 1 from public.users where lower(username) = lower(trim(p_username)))
 $$;
 
-create or replace function public.create_user(p_username text)
+drop function if exists public.create_user(text);
+
+create or replace function public.create_user(p_username text, p_password text)
 returns table (user_id uuid, username text, token text)
 language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_id uuid;
   v_token text := encode(extensions.gen_random_bytes(32), 'hex');
 begin
+  if p_password is null or p_password = '' then
+    raise exception 'PASSWORD_REQUIRED' using errcode = 'P0001';
+  end if;
   insert into public.users (username) values (trim(p_username)) returning id into v_id;
-  insert into private.user_tokens (user_id, token_hash)
+  insert into private.user_passwords (user_id, password_hash)
+    values (
+      v_id,
+      extensions.crypt(encode(extensions.digest(p_password, 'sha256'), 'hex'), extensions.gen_salt('bf', 12))
+    );
+  insert into private.user_sessions (user_id, token_hash)
     values (v_id, encode(extensions.digest(v_token, 'sha256'), 'hex'));
   return query select v_id, trim(p_username), v_token;
 exception when unique_violation then
   raise exception 'USERNAME_TAKEN' using errcode = 'P0001';
+end $$;
+
+create or replace function public.login_user(p_username text, p_password text)
+returns table (user_id uuid, username text, token text)
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_id uuid;
+  v_username text;
+  v_token text := encode(extensions.gen_random_bytes(32), 'hex');
+begin
+  if p_password is null or p_password = '' then
+    raise exception 'PASSWORD_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  select u.id, u.username into v_id, v_username
+  from public.users u
+  join private.user_passwords p on p.user_id = u.id
+  where lower(u.username) = lower(trim(p_username))
+    and p.password_hash = extensions.crypt(
+      encode(extensions.digest(p_password, 'sha256'), 'hex'),
+      p.password_hash
+    );
+
+  if v_id is null then
+    perform pg_sleep(0.5);
+    raise exception 'INVALID_CREDENTIALS' using errcode = 'P0001';
+  end if;
+
+  insert into private.user_sessions (user_id, token_hash)
+    values (v_id, encode(extensions.digest(v_token, 'sha256'), 'hex'));
+  return query select v_id, v_username, v_token;
+end $$;
+
+create or replace function public.set_password(p_token text, p_password text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_user uuid := private.user_from_token(p_token);
+begin
+  if v_user is null then raise exception 'Unknown user' using errcode = 'P0001'; end if;
+  if p_password is null or p_password = '' then
+    raise exception 'PASSWORD_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  insert into private.user_passwords (user_id, password_hash)
+    values (
+      v_user,
+      extensions.crypt(encode(extensions.digest(p_password, 'sha256'), 'hex'), extensions.gen_salt('bf', 12))
+    )
+    on conflict (user_id) do update set password_hash = excluded.password_hash;
+  return true;
 end $$;
 
 create or replace function public.whoami(p_token text)
@@ -286,14 +377,16 @@ grant execute on function public.is_pending_delete(text) to anon, authenticated;
 -- Lock functions down: helpers private, public API callable by anon.
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke execute on function
-  public.username_available(text), public.create_user(text), public.whoami(text),
+  public.username_available(text), public.create_user(text, text), public.login_user(text, text),
+  public.set_password(text, text), public.whoami(text),
   public.create_image(text, text, text, text), public.add_comment(text, uuid, text),
   public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text),
   public.admin_login(text), public.admin_list_images(text),
   public.admin_delete_image(text, uuid), public.admin_set_ban(text, text, boolean)
   from public;
 grant execute on function
-  public.username_available(text), public.create_user(text), public.whoami(text),
+  public.username_available(text), public.create_user(text, text), public.login_user(text, text),
+  public.set_password(text, text), public.whoami(text),
   public.create_image(text, text, text, text), public.add_comment(text, uuid, text),
   public.toggle_like(text, uuid), public.mark_seen(text, uuid), public.my_seen(text),
   public.admin_login(text), public.admin_list_images(text),
@@ -301,9 +394,11 @@ grant execute on function
   to anon, authenticated;
 
 -- ---------- Storage policies (create the "images" bucket first, see README) ----------
+drop policy if exists "Public can read images" on storage.objects;
 create policy "Public can read images" on storage.objects for select to anon, authenticated
   using (bucket_id = 'images');
 
+drop policy if exists "Public can upload images" on storage.objects;
 create policy "Public can upload images" on storage.objects for insert to anon, authenticated
   with check (
     bucket_id = 'images'
@@ -311,9 +406,21 @@ create policy "Public can upload images" on storage.objects for insert to anon, 
     and exists (select 1 from public.users u where u.id::text = (storage.foldername(name))[1] and not u.banned)
   );
 
+drop policy if exists "Admin-approved file deletes" on storage.objects;
 create policy "Admin-approved file deletes" on storage.objects for delete to anon, authenticated
   using (bucket_id = 'images' and public.is_pending_delete(name));
 
 -- ---------- Realtime: live comments, likes and new pictures ----------
-alter publication supabase_realtime add table public.comments, public.likes, public.images;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'comments') then
+    alter publication supabase_realtime add table public.comments;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'likes') then
+    alter publication supabase_realtime add table public.likes;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'images') then
+    alter publication supabase_realtime add table public.images;
+  end if;
+end $$;
 alter table public.likes replica identity full; -- so unlike events carry comment_id

@@ -27,11 +27,15 @@ The app uses hash URLs (`/#/` and `/#/admin`) so refreshing never 404s on GitHub
 **Storage → New bucket**
 - Name: `images`
 - Public bucket: **on** (anyone can view pictures)
-- Restrict file size: **5 MB**
+- Restrict file size: **7 MB**
 - Allowed MIME types: `image/jpeg, image/png, image/webp`
 
+For an existing bucket, update its file size limit in the Supabase Storage settings too; rerunning the SQL does not change this dashboard setting.
+
 ### 3. Run the SQL
-**SQL Editor → New query**, paste all of `sql/setup.sql`, click **Run**.
+**SQL Editor → New query**, paste all of `sql/setup.sql`, click **Run**. The script can also be rerun on an existing OneWord project to add password login and update its upload limit.
+
+Existing users who are still signed in can set a password from the key icon in the feed header. Their username, pictures, comments, and current session are preserved. An account whose saved browser token has been lost cannot be safely claimed by username alone.
 
 ### 4. Set the admin passcode
 In a new SQL query (do **not** save this in the repo), run with your own passcode:
@@ -63,6 +67,8 @@ and the admin page at `https://<your-github-username>.github.io/<repo-name>/#/ad
 Create `.env` with `VITE_SUPABASE_URL=...` and `VITE_SUPABASE_ANON_KEY=...`, then `bun install` and `bun run dev:pages`.
 
 ## How safety works
-- No passwords: picking a name gives your browser a secret token. All writes go through database functions that check it.
-- The public can only read. Uploads are limited to 5 per user per day and banned users are blocked, both enforced in the database.
+- Passwords are hashed in the private database schema. Sign-in gives the browser a secret token; all account writes go through database functions that check it.
+- The public can only read. Uploads are limited to 10 per user per 24 hours and banned users are blocked, both enforced in the database.
+- One account can leave only one word per picture; the database enforces this even if multiple devices try to comment at once.
+- Login has no email-based recovery. A signed-in device can set a new password from the account button.
 - The admin passcode is checked inside the database; it is never in the website code.

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, LogOut, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, KeyRound, LogOut, Plus } from "lucide-react";
 import { getPicture, listPictures, markSeen, mySeen, type Picture } from "@/lib/oneword/api";
 import { sb, friendlyError } from "@/lib/oneword/supabase";
 import { addSeen, loadSeen, type Me } from "@/lib/oneword/session";
 import { Logo } from "./Logo";
 import { PictureCard } from "./PictureCard";
 import { UploadSheet } from "./UploadSheet";
+import { AccountSheet } from "./AccountSheet";
 
 export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSignOut: () => void }) {
   // deck = this session's pictures in order; pos = the one showing.
@@ -15,6 +16,7 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const deckIds = useRef(new Set<string>());
 
   const load = useCallback(async () => {
@@ -99,6 +101,9 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
           <span className="chunky max-w-32 truncate rounded-full bg-card px-3 py-1 text-sm font-semibold" title={me.username}>
             @{me.username}
           </span>
+          <button onClick={() => setAccountOpen(true)} className="chunky press rounded-full bg-card p-2" aria-label="Set or change password" title="Set or change password">
+            <KeyRound className="size-4" />
+          </button>
           <button onClick={onSignOut} className="chunky press rounded-full bg-card p-2" aria-label="Sign out">
             <LogOut className="size-4" />
           </button>
@@ -164,6 +169,7 @@ export function Feed({ me, banned, onSignOut }: { me: Me; banned: boolean; onSig
           }}
         />
       )}
+      {accountOpen && <AccountSheet me={me} onClose={() => setAccountOpen(false)} />}
     </div>
   );
 }
