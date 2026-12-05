@@ -1,6 +1,9 @@
 # OneWord
 
 Share a picture. Everyone leaves exactly **one** word on it.
+The best comment gets the most likes
+
+Try it out : https://lancelot-86.github.io/Oneword1/
 
 ```
 sql/setup.sql                 Full database setup: tables, indexes, triggers, RLS, functions, storage policies, realtime
